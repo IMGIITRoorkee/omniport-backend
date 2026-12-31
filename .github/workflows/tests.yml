@@ -5,10 +5,18 @@ on:
     branches: [master]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   dependencies:
     name: Dependency advisory tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
     - uses: actions/checkout@v4
 
@@ -19,9 +27,11 @@ jobs:
         python-version: '3.10'
 
     # The middleware reads Django settings, so the suite needs it importable.
-    # Pinned to the version in poetry.lock rather than the constraint.
+    # The version comes from poetry.lock, so that it is the one that ships.
     - name: Install Django
-      run: python -m pip install "django==4.1.5"
+      run: |
+        version=$(sed -n '/^name = "django"$/{n;s/^version = "\(.*\)"$/\1/p;}' poetry.lock)
+        python -m pip install "django==${version:?not found in poetry.lock}"
 
     - name: Run the test suite
       run: python -m unittest discover --start-directory tests --verbose
