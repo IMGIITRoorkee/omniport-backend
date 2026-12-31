@@ -22,3 +22,6 @@ CELERY_RESULT_BACKEND = 'django-cache'
 
 CELERY_TASK_TIME_LIMIT = 15*60
 
+# Apps broadcast `add_consumer` when they are imported, which would make every
+# worker take every queue. Each worker keeps to its queues in celery.conf.
+CELERY_WORKER_ENABLE_REMOTE_CONTROL = False
